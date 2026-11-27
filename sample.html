@@ -287,8 +287,8 @@ VIEWS.overview=()=>{
     <div class="card"><h3>순자산 추이</h3><p class="note">월말 기준 마지막 스냅샷 · 단위 억 원</p>${lineChart(labs,[{name:st.owner,color:COL[st.owner],vals:ser,flags:labs.map(m=>st.owner==='합산'?(isFlag('아빠',m)||isFlag('엄마',m)):isFlag(st.owner,m))}])}</div>
     <div class="card"><h3>핵심 인사이트</h3><p class="note">자동 계산 값 · 판단은 사용자 몫이며 투자 권고가 아닙니다</p>
       <ul class="ins">
-        <li>합산 순자산은 <b>${fE(totals().net)}</b>이며 아빠 <b>${pct(B['아빠'].net,B['아빠'].net+B['엄마'].net).toFixed(0)}%</b>, 엄마 <b>${pct(B['엄마'].net,B['아빠'].net+B['엄마'].net).toFixed(0)}%</b>입니다 (${D.last} 기준).</li>
-        <li>엄마 순자산은 2025-04 <b>${fE(j0)}</b>에서 ${D.last} <b>${fE(j1)}</b>으로 <b class="pos">+${fE(j1-j0)}</b> (+${pct(j1-j0,j0).toFixed(0)}%) 늘었습니다.</li>
+        <li>${st.owner==='합산'?`합산 순자산은 <b>${fE(t.net)}</b>이며 아빠 <b>${pct(B['아빠'].net,B['아빠'].net+B['엄마'].net).toFixed(0)}%</b>, 엄마 <b>${pct(B['엄마'].net,B['아빠'].net+B['엄마'].net).toFixed(0)}%</b>입니다`:`${st.owner} 순자산은 <b>${fE(t.net)}</b>이며 합산 <b>${fE(B['아빠'].net+B['엄마'].net)}</b>의 <b>${pct(t.net,B['아빠'].net+B['엄마'].net).toFixed(0)}%</b>입니다`} (${D.last} 기준).</li>
+        ${st.owner==='아빠'?'':`<li>엄마 순자산은 2025-04 <b>${fE(j0)}</b>에서 ${D.last} <b>${fE(j1)}</b>으로 <b class="pos">+${fE(j1-j0)}</b> (+${pct(j1-j0,j0).toFixed(0)}%) 늘었습니다.</li>`}
         <li>투자현황 최대 종목은 <b>${top[0]}</b>이며 ${st.owner} 평가금액의 <b>${pct(top[1],hv).toFixed(0)}%</b>입니다.</li>
         <li>총부채 중 <b>보증금 항목 ${fE(ls.dep)}</b>은 금리가 없는 '전세 보증금' 행입니다. 금융 대출은 <b>${fE(ls.fin)}</b>입니다 <span class="tag amber">성격 확인 필요</span></li>
         <li>지출의 <b>${unc.toFixed(0)}%</b>가 '미분류'입니다 (최근 ${D.cf.months.length}개월). 지출 분석은 참고용입니다.</li>

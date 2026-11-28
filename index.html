@@ -733,6 +733,11 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
       P('top', Y + '년 ' + kname + ' 많은 ' + dn.c1 + ' TOP 5');
       if (c1[0]) P('c1month', Y + '년 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + '은?');
       if (c1[1]) P('c1trend', strip(c1[1]) + ' ' + Y + '년 월별 추이');
+      if (R.some(function (r) { return r.kind === K && r.y === Y - 1 && r.m === M; })) P('cmpyy', (Y - 1) + '년 ' + M + '월 대비 ' + Y + '년 ' + M + '월 ' + kname + ' 증감은?');
+      if (M > 2) P('cmp2', Y + '년 ' + (M - 2) + '월 대비 ' + M + '월 ' + kname + ' 증감은?');
+      if (c1[0]) P('cmpc1', ymA + ' 대비 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + ' 증감은?');
+      if (c1[1]) P('cmpc2', ymA + ' 대비 ' + M + '월 ' + strip(c1[1]) + ' ' + kname + ' 증감은?');
+      if (c1[0] && ix.years.indexOf(Y - 1) > -1) P('cmpyc1', (Y - 1) + '년 대비 ' + Y + '년 ' + strip(c1[0]) + ' ' + kname + ' 증감은?');
       if (pt[0]) P('party', strip(pt[0]) + ' ' + Y + '년 ' + kname + ' 내역 보여줘');
       if (pay[0]) P('pay', Y + '년 ' + (/카드/.test(dn.pay) ? '카드' : (/결제수단/.test(dn.pay) ? '결제수단' : (/증권사/.test(dn.pay) ? '증권사' : dn.pay))) + '별 ' + kname + ' 비중');
       if (ow.length > 1) P('owner', Y + '년 ' + strip(ow[0]) + ' ' + kname + ' 합계는?');
@@ -1083,6 +1088,14 @@ var AssetQA = (function () {
       P('net0', lk + '년 ' + lm + '월 ' + o0 + ' 순자산은?');
       P('trend', lk + '년 월별 합산 순자산 추이');
       P('cmp', pmv[1] + '월 대비 ' + lm + '월 합산 순자산 증감은?');
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      var nwk = D.nw[o0] || {};
+      if (nwk[(lk - 1) + '-' + pad(lm)]) P('cmpy', (lk - 1) + '년 ' + lm + '월 대비 ' + lk + '년 ' + lm + '월 합산 순자산 증감은?');
+      P('cmpdebt', pmv[1] + '월 대비 ' + lm + '월 합산 부채 증감은?');
+      P('cmpo', pmv[1] + '월 대비 ' + lm + '월 ' + o1 + ' 순자산 증감은?');
+      P('cmpo0', pmv[1] + '월 대비 ' + lm + '월 ' + o0 + ' 순자산 증감은?');
+      var m6y = lm > 6 ? lk : lk - 1, m6m = lm > 6 ? lm - 6 : lm + 6;
+      if (nwk[m6y + '-' + pad(m6m)]) P('cmp6', m6y + '년 ' + m6m + '월 대비 ' + lk + '년 ' + lm + '월 합산 순자산 증감은?');
       P('max1', o1 + ' 순자산이 가장 높았던 달은?');
       P('debt', lk + '년 ' + lm + '월 합산 부채는 얼마인가요?');
       P('low', '투자 종목 수익률 낮은 TOP 3');
@@ -1465,7 +1478,7 @@ $('#cbQs').innerHTML=QA.map((q,i)=>`<button type="button" data-i="${i}">${q[0]}<
 $('#cbQs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(+b.dataset.i,QA[+b.dataset.i][0])});
 const QAA=AssetQA.create(D);
 function __ph(){try{var i=document.getElementById('cbText');if(i)i.placeholder='예: '+QAA.examples()[0]}catch(_){}}__ph();try{document.getElementById('cbText').addEventListener('focus',__ph)}catch(_){}
-/*__faqinst*/(function(){try{function pk(e){var n=e.named?e.named():{},a=arguments[1]||[];for(var i=0;i<a.length;i++){if(n[a[i]])return n[a[i]]}return null}var K=[['net'],['cmp'],['inv','invtop'],['loan','loanrank'],['debt'],['spend1'],['max1'],['trend'],['cats']];QA.forEach(function(it,i){var q=pk(QAA,K[i]);if(!q)return;var o=it[1];it[0]=q;it[1]=function(){var t=null;try{t=QAA.answer(q)}catch(e){}if(!t||/찾지 못|이해하지 못/.test(t.split('\n')[0]))return o();LedgerQA.setPending(QAA.lastChart);var s='';try{var m=/^(.{12,110}?[.!?])(\s|$)/.exec(String(o()));s=m?m[1]:''}catch(e){}return t+(s?'\n\n▶ 화면 요약: '+s:'')}});$('#cbQs').innerHTML=QA.map(function(q,i){return '<button type="button" data-i="'+i+'">'+q[0]+'</button>'}).join('');LedgerQA.watch(document.getElementById('cbLog'),'.msg.a');}catch(e){window.__faqErr=String(e)}})();
+/*__faqinst*/(function(){try{function pk(e){var n=e.named?e.named():{},a=arguments[1]||[];for(var i=0;i<a.length;i++){if(n[a[i]])return n[a[i]]}return null}var K=[['net'],['cmp'],['cmpy','cmp6'],['cmpdebt'],['cmpo'],['cmpo0','cmp6'],['inv','invtop'],['loan','loanrank'],['cats']];QA.forEach(function(it,i){var q=pk(QAA,K[i]);if(!q)return;var o=it[1];it[0]=q;it[1]=function(){var t=null;try{t=QAA.answer(q)}catch(e){}if(!t||/찾지 못|이해하지 못/.test(t.split('\n')[0]))return o();LedgerQA.setPending(QAA.lastChart);return t}});$('#cbQs').innerHTML=QA.map(function(q,i){return '<button type="button" data-i="'+i+'">'+q[0]+'</button>'}).join('');LedgerQA.watch(document.getElementById('cbLog'),'.msg.a');}catch(e){window.__faqErr=String(e)}})();
 $('#cbIn').addEventListener('submit',e=>{e.preventDefault();const v=$('#cbText').value.trim();if(!v)return;$('#cbText').value='';let a=null;try{a=QAA.answer(v)}catch(_){a=null}
  if(a){say(v,'u');const el=say(a,'a');try{LedgerQA.attach(el,QAA.lastChart);log.scrollTop=log.scrollHeight}catch(_){}return}
  const k=KW.find(x=>x[0].test(v));if(k)ask(k[1],v);else{say(v,'u');say('질문을 이해하지 못했습니다. "예시"를 입력하면 직접 계산해 답하는 질문 목록을 볼 수 있고, 아래 질문 버튼도 사용할 수 있습니다.','a')}});

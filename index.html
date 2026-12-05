@@ -137,7 +137,6 @@ body .sidebar #cbFab .cb-ic{font-size:16px;line-height:1}
     <header class="topbar" id="dashboardHeader">
       <span class="ttl" id="ttl">핵심 요약</span>
       <span class="seg" id="segOwner"><button data-o="합산" class="on">합산</button><button data-o="성현">성현</button><button data-o="지혜">지혜</button></span>
-      <label class="chk"><input type="checkbox" id="chkEx"> 이상치 월 제외</label>
       <span class="sp"></span>
       <span class="tag amber">기준 2026-11</span>
       <span class="tag">🔒 개인정보 포함 · 공유 금지</span>
@@ -993,7 +992,7 @@ var AssetQA = (function () {
       catHit = catHit.filter(function (c) { var k = U.core(c).replace(/자산$/, ''); return !catHit.some(function (d) { var k2 = U.core(d).replace(/자산$/, ''); return d !== c && k2.length > k.length && k2.indexOf(k) > -1; }); });
       var cfKey = null; CFW.some(function (w) { if (w[0].test(q)) { cfKey = w[1]; return true; } return false; });
       var isCf = !!cfKey && !isInv && !isLoan && !/순자산|자산|부채/.test(q.replace(/미분류|부채/g, ''));
-      if (/이상치|급락|이상\s*월|튀는/.test(q)) { var fl = D.flag || []; if (!fl.length) return '표시된 이상치 월이 없습니다.' + ftrNw(); fl.forEach(function (f) { var r = nwOf(f[0], f[1]); lines.push(f[0] + ' ' + f[1] + (r ? ' 순자산 ' + won(r.net) : '')); }); return '이상치로 표시된 월\n' + lines.join('\n') + '\n※ 원인 확인이 필요한 월입니다. 상단 \'이상치 월 제외\'로 숨길 수 있습니다.' + ftrNw(); }
+      if (/이상치|급락|이상\s*월|튀는/.test(q)) { var fl = D.flag || []; if (!fl.length) return '크게 감소한 뒤 회복한 월이 없습니다.' + ftrNw(); fl.forEach(function (f) { var r = nwOf(f[0], f[1]); lines.push(f[0] + ' ' + f[1] + (r ? ' 순자산 ' + won(r.net) : '')); }); return '순자산이 크게 감소한 뒤 회복한 월 (원본 값)\n' + lines.join('\n') + ftrNw(); }
       // 1) 투자 종목
       if (isInv && !isLoan) {
         var rows = invRows(os); if (hitNames.length) rows = rows.filter(function (r) { return hitNames.indexOf(r.name) > -1; });
@@ -1174,16 +1173,14 @@ const fM=v=>Math.round(v/1e4).toLocaleString('ko-KR');
 const pct=(a,b)=>b?(a/b*100):0;
 const OWN=['성현','지혜'];
 const COL={'성현':'#405de6','지혜':'#e1306c','합산':'#833ab4'};
-const st={view:'overview',owner:'합산',ex:false};
-const flagSet=new Set(D.flag.map(x=>x[0]+'|'+x[1]));
-const isFlag=(o,m)=>flagSet.has(o+'|'+m);
+const st={view:'overview',owner:'합산'};
 const owners=()=>st.owner==='합산'?OWN:[st.owner];
 const sum=a=>a.reduce((x,y)=>x+y,0);
 /* ===== 순자산 계열 ===== */
 function nwSeries(){
   const out={};
-  for(const o of OWN){out[o]=D.months.map(m=>{const r=D.nw[o][m];if(!r)return null;if(st.ex&&isFlag(o,m))return null;return r.net})}
-  out['합산']=D.months.map((m,i)=>{const a=D.nw['성현'][m],b=D.nw['지혜'][m];if(!a||!b)return null;if(st.ex&&(isFlag('성현',m)||isFlag('지혜',m)))return null;return a.net+b.net});
+  for(const o of OWN){out[o]=D.months.map(m=>{const r=D.nw[o][m];if(!r)return null;return r.net})}
+  out['합산']=D.months.map((m,i)=>{const a=D.nw['성현'][m],b=D.nw['지혜'][m];if(!a||!b)return null;return a.net+b.net});
   return out;
 }
 /* ===== 기준 시점 구성 ===== */
@@ -1234,10 +1231,9 @@ function lineChart(labels,series,opt={}){
     let d='',open=false;
     s.vals.forEach((v,i)=>{if(v==null){return}d+=(d?'L':'M')+x(i)+','+y(v)});
     p+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s.vals.forEach((v,i)=>{if(v==null)return;const f=s.flags&&s.flags[i];
-      p+=`<circle cx="${x(i)}" cy="${y(v)}" r="${f?5:3.4}" fill="${f?'#fff':s.color}" stroke="${s.color}" stroke-width="2" data-tip="${s.name} ${labels[i]}\n${fE(v)}${f?'\n⚠ 이상치 의심':''}"/>`});
+    s.vals.forEach((v,i)=>{if(v==null)return;p+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.4" fill="${s.color}" stroke="${s.color}" stroke-width="2" data-tip="${s.name} ${labels[i]}\n${fE(v)}"/>`});
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`+legend(series.map(s=>[s.name,s.color]).concat(series.some(s=>s.flags)?[['○ 이상치 의심','#fcaf45']]:[]));
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`+legend(series.map(s=>[s.name,s.color]));
 }
 function legend(items){return `<div class="lg">${items.map(i=>`<span style="--c:${i[1]}">${i[0]}</span>`).join('')}</div>`}
 function stackBars(labels,groups,opt={}){
@@ -1291,7 +1287,7 @@ VIEWS.overview=()=>{
     <div class="card kpi"><div class="lb">투자현황 평가금액</div><div class="vl">${fE(hv)}</div><div class="sb">원금 ${fE(hc)} · 수익률 <span class="${hv>=hc?'pos':'neg'}">${(pct(hv-hc,hc)).toFixed(1)}%</span></div></div>
   </div>
   <div class="grid g2">
-    <div class="card"><h3>순자산 추이</h3><p class="note">월말 기준 마지막 스냅샷 · 단위 억 원</p>${lineChart(labs,[{name:st.owner,color:COL[st.owner],vals:ser,flags:labs.map(m=>st.owner==='합산'?(isFlag('성현',m)||isFlag('지혜',m)):isFlag(st.owner,m))}])}</div>
+    <div class="card"><h3>순자산 추이</h3><p class="note">월말 기준 마지막 스냅샷 · 단위 억 원</p>${lineChart(labs,[{name:st.owner,color:COL[st.owner],vals:ser}])}</div>
     <div class="card"><h3>핵심 인사이트</h3><p class="note">자동 계산 값 · 판단은 사용자 몫이며 투자 권고가 아닙니다</p>
       <ul class="ins">
         <li>${st.owner==='합산'?`합산 순자산은 <b>${fE(t.net)}</b>이며 성현 <b>${pct(B['성현'].net,B['성현'].net+B['지혜'].net).toFixed(0)}%</b>, 지혜 <b>${pct(B['지혜'].net,B['성현'].net+B['지혜'].net).toFixed(0)}%</b>입니다`:`${st.owner} 순자산은 <b>${fE(t.net)}</b>이며 합산 <b>${fE(B['성현'].net+B['지혜'].net)}</b>의 <b>${pct(t.net,B['성현'].net+B['지혜'].net).toFixed(0)}%</b>입니다`} (${D.last} 기준).</li>
@@ -1304,13 +1300,13 @@ VIEWS.overview=()=>{
 VIEWS.nw=()=>{
   const S=nwSeries(),labs=D.months;
   const sel=st.owner==='합산'?['성현','지혜','합산']:[st.owner];
-  const series=sel.map(o=>({name:o,color:COL[o],vals:S[o],flags:labs.map(m=>o==='합산'?(isFlag('성현',m)||isFlag('지혜',m)):isFlag(o,m))}));
+  const series=sel.map(o=>({name:o,color:COL[o],vals:S[o]}));
   const rows=labs.map((m,i)=>{
-    const a=D.nw['성현'][m],b=D.nw['지혜'][m];const f=isFlag('성현',m)||isFlag('지혜',m);
-    return `<tr class="${f?'flag':''}"><td>${m}</td><td>${a?fE(a.net):'-'}</td><td>${b?fE(b.net):'-'}</td><td>${a&&b?fE(a.net+b.net):'-'}</td><td class="l">${f?'⚠ 이상치 의심':''}</td></tr>`}).join('');
+    const a=D.nw['성현'][m],b=D.nw['지혜'][m];
+    return `<tr><td>${m}</td><td>${a?fE(a.net):'-'}</td><td>${b?fE(b.net):'-'}</td><td>${a&&b?fE(a.net+b.net):'-'}</td></tr>`}).join('');
   return `<h1>순자산 추이</h1><p class="sub">월별 마지막 스냅샷 기준 · 합산은 두 사람 스냅샷이 모두 있는 달만 표시합니다 (2025-09 ~ 2026-11)</p>
   <div class="card"><h3>순자산 (억 원)</h3>${lineChart(labs,series)}</div>
-  <div class="card scroll"><h3>월별 값</h3><table><thead><tr><th>월</th><th>성현</th><th>지혜</th><th>합산</th><th class="l">비고</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+  <div class="card scroll"><h3>월별 값</h3><table><thead><tr><th>월</th><th>성현</th><th>지혜</th><th>합산</th></tr></thead><tbody>${rows}</tbody></table></div>`};
 VIEWS.mix=()=>{
   const os=owners();
   const rows=CATS.map((c,i)=>{const v=sum(os.map(o=>B[o].cats[c]||0));return {l:c,v,c:CCOL[i]}}).filter(r=>r.v>0);
@@ -1373,24 +1369,22 @@ VIEWS.dq=()=>{
   const cfJ=D.cf.o['지혜'],cfS=D.cf.o['성현'];
   const uJ=pct(sum(cfJ.unclass),sum(cfJ.expense)),uS=pct(sum(cfS.unclass),sum(cfS.expense));
   const debts=D.months.filter(m=>D.nw['성현'][m]).map(m=>`<tr><td>${m}</td><td>${fE(D.nw['성현'][m].debt)}</td><td>${fE(D.nw['성현'][m].asset)}</td><td>${fE(D.nw['성현'][m].net)}</td></tr>`).join('');
-  const fl=D.flag.map(([o,m])=>`${o} ${m} (${fE(D.nw[o][m].net)})`).join(', ');
   const r=D.recon,b0412=r.bangsel_0412['성현']+r.bangsel_0412['지혜'];
   return `<h1>데이터 품질</h1><p class="sub">대시보드 수치를 해석할 때 알아야 할 원본의 특성과 점검 항목입니다</p>
   <div class="card scroll"><h3>점검 결과</h3><table><thead><tr><th class="l">번호</th><th class="l">항목</th><th class="l">내용</th><th class="l">처리</th></tr></thead><tbody>
-  <tr><td class="l">1</td><td class="l">이상치 월</td><td class="l">${fl}. 직전 월 대비 25% 이상 하락 후 2개월 내 회복한 월입니다.</td><td class="l">'이상치 월 제외'로 숨길 수 있음. 원인 <span class="tag amber">확인 필요</span></td></tr>
-  <tr><td class="l">2</td><td class="l">지출 미분류</td><td class="l">지혜 ${uJ.toFixed(0)}%, 성현 ${uS.toFixed(0)}% (최근 ${D.cf.months.length}개월)</td><td class="l">지혜 지출 분석은 참고용</td></tr>
-  <tr><td class="l">3</td><td class="l">부채 정의 변화</td><td class="l">성현 총부채가 달에 따라 크게 달라집니다 (아래 표). 2026-09에는 부동산 −585 · 기타 실물 +420 · 부채 −225 · 연금 +127백만이 함께 움직여 재분류로 보입니다.</td><td class="l">추이는 순자산 기준으로 비교 <span class="tag amber">확인 필요</span></td></tr>
-  <tr><td class="l">4</td><td class="l">시점 불일치</td><td class="l">성현 ${B['성현'].date}, 지혜 ${B['지혜'].date} (시점 일치)</td><td class="l">합산은 같은 월 기준</td></tr>
-  <tr><td class="l">5</td><td class="l">투자 범위</td><td class="l">지혜 Super365(투자성 자산 내)는 투자현황 표에 없음</td><td class="l">현금성 여부 <span class="tag amber">확인 필요</span></td></tr>
-  <tr><td class="l">6</td><td class="l">순자산 정본</td><td class="l">2026-04-12 기준 뱅셀 합산 ${fE(b0412)} vs 수기 정리표 ${fE(r.manual_0412)} (차이 ${fE(b0412-r.manual_0412)})</td><td class="l">정본 기준 결정 필요</td></tr>
-  <tr><td class="l">7</td><td class="l">3번 대시보드 대사</td><td class="l">3번 순자산 15.3억(기준월 미확인) vs 본 화면 합산 ${fE(B['성현'].net+B['지혜'].net)} (${D.last}). 성현 급여 2026-01은 3번이 35만 원 적음</td><td class="l"><span class="tag amber">확인 필요</span></td></tr>
-  <tr><td class="l">8</td><td class="l">스냅샷 교체</td><td class="l">성현 2026-08은 08-16 → 08-31 파일로 교체되어 순자산 9.83억 → 10.13억 (+30.4백만). 현금흐름 기간은 2025-11 ~ 2026-10이며 일부 월 지출은 뱅셀 재분류로 이전 값과 다릅니다 (성현 2025-11·12, 2026-02·03)</td><td class="l">최신 파일 기준 <span class="tag amber">확인 필요</span></td></tr>
-  <tr><td class="l">9</td><td class="l">지혜 2026-10 감소</td><td class="l">순자산 6.28억 → 4.96억 (−21.0%). 투자성 자산 662.4 → 527.6백만, 투자현황 원금 15.8 → 689.4백만 · 평가 22.1 → 488.8백만으로 표 구성이 크게 바뀜</td><td class="l">이상치 기준(−25%)에는 미해당 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">1</td><td class="l">지출 미분류</td><td class="l">지혜 ${uJ.toFixed(0)}%, 성현 ${uS.toFixed(0)}% (최근 ${D.cf.months.length}개월)</td><td class="l">지혜 지출 분석은 참고용</td></tr>
+  <tr><td class="l">2</td><td class="l">부채 정의 변화</td><td class="l">성현 총부채가 달에 따라 크게 달라집니다 (아래 표). 2026-09에는 부동산 −585 · 기타 실물 +420 · 부채 −225 · 연금 +127백만이 함께 움직여 재분류로 보입니다.</td><td class="l">추이는 순자산 기준으로 비교 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">3</td><td class="l">시점 불일치</td><td class="l">성현 ${B['성현'].date}, 지혜 ${B['지혜'].date} (시점 일치)</td><td class="l">합산은 같은 월 기준</td></tr>
+  <tr><td class="l">4</td><td class="l">투자 범위</td><td class="l">지혜 Super365(투자성 자산 내)는 투자현황 표에 없음</td><td class="l">현금성 여부 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">5</td><td class="l">순자산 정본</td><td class="l">2026-04-12 기준 뱅셀 합산 ${fE(b0412)} vs 수기 정리표 ${fE(r.manual_0412)} (차이 ${fE(b0412-r.manual_0412)})</td><td class="l">정본 기준 결정 필요</td></tr>
+  <tr><td class="l">6</td><td class="l">3번 대시보드 대사</td><td class="l">3번 순자산 15.3억(기준월 미확인) vs 본 화면 합산 ${fE(B['성현'].net+B['지혜'].net)} (${D.last}). 성현 급여 2026-01은 3번이 35만 원 적음</td><td class="l"><span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">7</td><td class="l">스냅샷 교체</td><td class="l">성현 2026-08은 08-16 → 08-31 파일로 교체되어 순자산 9.83억 → 10.13억 (+30.4백만). 현금흐름 기간은 2025-11 ~ 2026-10이며 일부 월 지출은 뱅셀 재분류로 이전 값과 다릅니다 (성현 2025-11·12, 2026-02·03)</td><td class="l">최신 파일 기준 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">8</td><td class="l">지혜 2026-10 감소</td><td class="l">순자산 6.28억 → 4.96억 (−21.0%). 투자성 자산 662.4 → 527.6백만, 투자현황 원금 15.8 → 689.4백만 · 평가 22.1 → 488.8백만으로 표 구성이 크게 바뀜</td><td class="l"><span class="tag amber">확인 필요</span></td></tr>
   </tbody></table></div>
   <div class="card scroll"><h3>성현 자산·부채 추이 (월말 마지막 스냅샷)</h3><table><thead><tr><th>월</th><th>총부채</th><th>총자산</th><th>순자산</th></tr></thead><tbody>${debts}</tbody></table></div>`};
 VIEWS.man=()=>`<h1>매뉴얼</h1><p class="sub">데이터 출처와 화면 해석 방법</p>
   <div class="card"><h3>데이터 출처</h3><ul class="ins"><li>뱅크샐러드 재무 리뷰 내보내기 엑셀 (시트명 <b>소유자_YY.MM.DD</b>, 성현 24개·지혜 21개). 2026-08-31(성현·지혜), 2026-09-30(성현·지혜), 2026-10-31(성현·지혜) RAW 6개는 '뱅샐현황' 시트로 추가 반영했습니다</li><li>숨김 시트와 수기 정리표(<b>지혜_순자산 정리</b>)는 추이에서 제외하고 대사에만 사용합니다.</li><li>월별 갱신: 성현·지혜 RAW 2개('00. 뱅셀_RAW DATA/26년/N월/RAW')의 '뱅샐현황' 시트로 월말 스냅샷을 추가하며, 같은 월 중복·월 건너뜀은 중단합니다. '가계부 내역'(거래)은 아직 반영하지 않았습니다.</li><li>거래 내역은 포함되어 있지 않아 소비 분석은 2번 뱅셀 가계부, 소득·지출 흐름은 3번 엑셀 가계부를 참고하십시오.</li></ul></div>
-  <div class="card"><h3>화면 해석</h3><ul class="ins"><li><b>월별 값</b>: 같은 달 스냅샷이 여러 개면 마지막 것을 사용합니다.</li><li><b>합산</b>: 성현·지혜 스냅샷이 모두 있는 달만 계산합니다.</li><li><b>이상치</b>: 직전 월 대비 −25% 이상 하락 후 회복한 달을 표시합니다. 상단 체크박스로 숨깁니다.</li><li><b>연 이자 추정</b>: 잔액×금리이며 실제 납부액과 다를 수 있습니다.</li><li><b>레버리지 표기</b>: 종목명 문구로만 판정합니다.</li></ul></div>
+  <div class="card"><h3>화면 해석</h3><ul class="ins"><li><b>월별 값</b>: 같은 달 스냅샷이 여러 개면 마지막 것을 사용합니다.</li><li><b>합산</b>: 성현·지혜 스냅샷이 모두 있는 달만 계산합니다.</li><li><b>연 이자 추정</b>: 잔액×금리이며 실제 납부액과 다를 수 있습니다.</li><li><b>레버리지 표기</b>: 종목명 문구로만 판정합니다.</li></ul></div>
   <div class="card"><h3>개인정보 취급</h3><ul class="ins"><li>이 파일에는 자산·부채·보유 종목이 포함되어 있습니다. 공개 저장소(GitHub Pages)나 공개 링크로 올리지 않는 것을 권장합니다.</li><li>검색 엔진 수집을 막는 메타 태그가 포함되어 있습니다.</li></ul></div>`;
 function divBars(labels,series,opt={}){
   const W=780,H=300,L=52,R=14,T=14,Bm=34,iw=W-L-R,ih=H-T-Bm,st2=!!opt.stack;
@@ -1410,14 +1404,13 @@ function divBars(labels,series,opt={}){
 }
 VIEWS.recon3=()=>{
   const R=D.recon3,M=R.months,mm=M.slice(1);
-  const d3=R.l3.map((v,i)=>i?v-R.l3[i-1]:null),d6=R.l6.map((v,i)=>i?v-R.l6[i-1]:null),d6a=R.l6a.map((v,i)=>i?v-R.l6a[i-1]:null);
-  const df=R.l6.map((v,i)=>v-R.l3[i]),dfa=R.l6a.map((v,i)=>v-R.l3[i]);
+  const d3=R.l3.map((v,i)=>i?v-R.l3[i-1]:null),d6=R.l6.map((v,i)=>i?v-R.l6[i-1]:null);
+  const df=R.l6.map((v,i)=>v-R.l3[i]);
   const fm=v=>(v<0?'−':'+')+(Math.abs(v)/1e6).toFixed(1)+'백만',fp=v=>(Math.abs(v)/1e6).toFixed(1)+'백만';
   const cA=R.comp,dlt=k=>cA[k].map((v,i)=>i?v-cA[k][i-1]:null).slice(1);
   const last=M.length-1,lo=df.indexOf(Math.min(...df)),plSum=R.pl[last]-R.pl[0],stk3=R.st3.reduce((a,b)=>a+b,0);
   const items=[
    {l:'4월 부동산 재분류(총변동)',v:1067e6,c:'#833ab4'},
-   {l:'지혜 이상치(6월)',v:380e6,c:'#fcaf45'},
    {l:'투자 성격 차이',v:stk3-plSum,c:'#405de6'},
    {l:'9월 성현 재분류(총변동)',v:585e6,c:'#4fb0ae'},
    {l:'지출 미차감(01~10월)',v:R.cfexp,c:'#e1306c'},
@@ -1428,19 +1421,18 @@ VIEWS.recon3=()=>{
    <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fm(df[last])}</div><div class="sb">최저 ${M[lo]} ${fm(df[lo])}</div></div>
    <div class="card kpi"><div class="lb">3번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l3[last]-R.l3[0])}</div><div class="sb">누적 소득 기준</div></div>
    <div class="card kpi"><div class="lb">6번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
-  <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 소득(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 2026-10은 월 진행 중일 수 있음 [확인 필요]</p>${lineChart(M,[{name:'3번 누적 소득',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6},{name:'6번 이상치 보정',color:'#fcaf45',vals:R.l6a}])}</div>
+  <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 소득(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 2026-10은 월 진행 중일 수 있음 [확인 필요]</p>${lineChart(M,[{name:'3번 누적 소득',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6}])}</div>
   <div class="card"><h3>3번 누적 · 6번 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 6번 순자산 − 3번 누적</p>${divBars(M,[{name:'3번 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'6번 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (6번−3번)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
-  <div class="card"><h3>월별 차이 (6번 − 3번, 백만 원)</h3><p class="note">보정: 지혜 02·05·06월 선형 보간 · 06월에 부호가 바뀝니다</p>${divBars(M,[{name:'보고값',color:'#833ab4',vals:df},{name:'이상치 보정',color:'#fcaf45',vals:dfa}])}</div>
+  <div class="card"><h3>월별 차이 (6번 − 3번, 백만 원)</h3>${divBars(M,[{name:'보고값',color:'#833ab4',vals:df}])}</div>
   <div class="card"><h3>월 증감 비교 (백만 원)</h3><p class="note">3번 월 총 소득 vs 6번 순자산 월 증감</p>${divBars(mm,[{name:'3번 월 증감',color:'#405de6',vals:d3.slice(1)},{name:'6번 월 증감',color:'#e1306c',vals:d6.slice(1)}],{line:{name:'증감 차이(6번−3번)',color:'#182033',vals:d6.slice(1).map((v,i)=>v-d3[i+1])}})}</div>
   <div class="card"><h3>6번 월 증감 구성 (백만 원)</h3><p class="note">자산 구분별 증감 · 부채는 감소를 + 로 표기 · 선은 3번 월 총 소득 · 4월 부동산 −899와 부채 +830, 9월 부동산·실물 −165와 부채 +225가 서로 상쇄됩니다</p>${divBars(mm,[{name:'투자성 자산',color:'#405de6',vals:dlt('투자')},{name:'자유입출금',color:'#4fb0ae',vals:dlt('현금')},{name:'부동산·실물',color:'#833ab4',vals:dlt('부동산·실물')},{name:'부채 감소',color:'#fcaf45',vals:dlt('부채').map(v=>-v)}],{stack:true,line:{name:'3번 월 총 소득',color:'#182033',vals:d3.slice(1)}})}</div>
-  <div class="card"><h3>차이 원인별 규모 (백만 원)</h3><p class="note">참고 규모이며 항목 간 중복이 있어 합산하지 않습니다 · 4·9월 재분류와 이상치는 원본 확인 필요, 지출·투자는 참고 수치</p>${hbars(items,v=>fp(v))}<p style="margin:8px 0 0;font-size:12px;color:#7a8399">그 외: 기준일 차이(3번 월 합계 vs 6번 월중 스냅샷), 3번 부동산 소득(01월 −30, 02월 +105.6백만)과 6번 부동산 잔액 변동의 시점 차이 [확인 필요]</p></div>`};
+  <div class="card"><h3>차이 원인별 규모 (백만 원)</h3><p class="note">참고 규모이며 항목 간 중복이 있어 합산하지 않습니다 · 4·9월 재분류는 원본 확인 필요, 지출·투자는 참고 수치</p>${hbars(items,v=>fp(v))}<p style="margin:8px 0 0;font-size:12px;color:#7a8399">그 외: 기준일 차이(3번 월 합계 vs 6번 월중 스냅샷), 3번 부동산 소득(01월 −30, 02월 +105.6백만)과 6번 부동산 잔액 변동의 시점 차이 [확인 필요]</p></div>`};
 /* ===== 렌더 ===== */
 function render(){
   $('#ttl').textContent=TITLES[st.view];
   $('#view').innerHTML=VIEWS[st.view]();
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===st.view));
   $('#segOwner').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===st.owner));
-  $('#chkEx').checked=st.ex;
   $('.main').scrollTop=0;
 }
 (function buildMenu(){
@@ -1450,7 +1442,6 @@ function render(){
   $('#menu').addEventListener('click',e=>{const b=e.target.closest('.nav-item');if(b){st.view=b.dataset.view;render()}});
 })();
 $('#segOwner').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.owner=b.dataset.o;render()}});
-$('#chkEx').addEventListener('change',e=>{st.ex=e.target.checked;render()});
 /* 툴팁 */
 const tip=$('#tip');
 document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(t){tip.textContent=t.getAttribute('data-tip');tip.style.display='block'}});
@@ -1459,12 +1450,12 @@ document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))tip.s
 /* ===== 챗봇 ===== */
 const QA=[
  ['합산 순자산은?',()=>{const t=B['성현'].net+B['지혜'].net;return `${D.last} 기준 합산 순자산은 ${fE(t)}입니다 (성현 ${fE(B['성현'].net)}, 지혜 ${fE(B['지혜'].net)}).`}],
- ['지혜 순자산 증가 폭은?',()=>{const a=D.nw['지혜']['2025-04'].net,b=B['지혜'].net;return `2025-04 ${fE(a)}에서 ${D.last} ${fE(b)}로 ${fE(b-a)}(${pct(b-a,a).toFixed(0)}%) 늘었습니다. 중간 이상치 월(2026-02·05·06)은 원인 확인이 필요합니다.`}],
+ ['지혜 순자산 증가 폭은?',()=>{const a=D.nw['지혜']['2025-04'].net,b=B['지혜'].net;return `2025-04 ${fE(a)}에서 ${D.last} ${fE(b)}로 ${fE(b-a)}(${pct(b-a,a).toFixed(0)}%) 늘었습니다.`}],
  ['성현 투자 집중도는?',()=>{const s=B['성현'].inv,v=sum(s.map(i=>i.value)),h=sum(s.filter(i=>i.name==='SK하이닉스').map(i=>i.value));return `성현 투자현황 평가금액 ${fE(v)} 중 SK하이닉스(2계좌)가 ${fE(h)}로 ${pct(h,v).toFixed(0)}%입니다.`}],
  ['연 이자는 얼마인가요?',()=>{const L=[...B['성현'].loan,...B['지혜'].loan].filter(l=>l.rate!=null);return `금융 대출 잔액 ${fE(sum(L.map(l=>l.balance)))} 기준 연 이자 추정은 약 ${fM(interest(L))}만 원(월 ${fM(interest(L)/12)}만 원)입니다. 잔액×금리 단순 추정입니다.`}],
  ['부채는 어떻게 구성되나요?',()=>{let d=0,f=0;OWN.forEach(o=>{const s=loanSplit(o);d+=s.dep;f+=s.fin});return `총부채 ${fE(d+f)} 중 '전세 보증금' 항목이 ${fE(d)}, 금융 대출이 ${fE(f)}입니다. 보증금 항목의 성격은 확인이 필요합니다.`}],
  ['지출 미분류 비중은?',()=>{const j=D.cf.o['지혜'],s=D.cf.o['성현'];return `최근 ${D.cf.months.length}개월 기준 지혜 ${pct(sum(j.unclass),sum(j.expense)).toFixed(0)}%, 성현 ${pct(sum(s.unclass),sum(s.expense)).toFixed(0)}%입니다.`}],
- ['이상치 월은?',()=>`${D.flag.map(([o,m])=>o+' '+m+'('+fE(D.nw[o][m].net)+')').join(', ')}입니다. 상단 '이상치 월 제외'로 숨길 수 있습니다.`],
+ ['순자산이 가장 낮았던 달은?',()=>OWN.map(o=>{const m=D.months.filter(x=>D.nw[o][x]).sort((a,b)=>D.nw[o][a].net-D.nw[o][b].net)[0];return `${o} ${m} (${fE(D.nw[o][m].net)})`}).join(', ')+'입니다. 원본 값 기준입니다.'],
  ['3번과 월별 차이는?',()=>{const R=D.recon3,d=R.l6.map((v,i)=>v-R.l3[i]);return `${R.months[R.months.length-1]} 기준 6번 − 3번은 ${fE(d[d.length-1])}입니다 (2025-12 ${fE(d[0])}). 3번은 누적 소득, 6번은 잔액이라 수준이 아닌 월 증감으로 비교해야 합니다. '3번 월별 차이' 메뉴를 확인하십시오.`}],
  ['3번과 무엇이 다른가요?',()=>'3번은 소득·지출 흐름(2019~2026), 이 화면은 자산·부채·투자 구성(스냅샷)을 보여 줍니다. 순자산은 기준월이 달라 대사가 필요합니다.']
 ];
